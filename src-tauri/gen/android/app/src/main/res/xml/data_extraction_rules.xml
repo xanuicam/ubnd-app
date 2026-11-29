@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: không sao lưu đám mây, không chuyển sang máy mới. Cookie phiên WebView và (A2b-2) refresh token bọc
+     khoá Keystore KHÔNG được rời máy - khoá Keystore không đi theo bản sao lưu, nên chép dữ liệu đi chỉ sinh lỗi. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </device-transfer>
+</data-extraction-rules>

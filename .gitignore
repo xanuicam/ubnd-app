@@ -1,7 +1,8 @@
 # Build
 /target/
 /src-tauri/target/
-/src-tauri/gen/
+/src-tauri/gen/schemas/
+# gen/android CO commit (ADR-0006): manifest, MainActivity, cau hinh bao mat mang la ma nguon cua vo.
 node_modules/
 dist/
 # Bí mật - KHÔNG BAO GIỜ commit (AGENTS.md luật 1)
