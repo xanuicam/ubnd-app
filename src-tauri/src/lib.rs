@@ -1,4 +1,5 @@
-//! Vỏ ứng dụng cài đặt của Hệ thống điều hành UBND xã Núi Cấm (pha A1: Windows 10/11 x64 - ADR-0002).
+//! Vỏ ứng dụng cài đặt của Hệ thống điều hành UBND xã Núi Cấm (pha A1: Windows 10/11 x64 + ARM64; pha A2b: Android
+//! 7.0+ - ADR-0002, ADR-0006).
 //!
 //! Vỏ chỉ làm bốn việc: mở một cửa sổ nạp `https://dieuhanh.xanuicam.vn` (cửa sổ ứng dụng khác của hệ thống mở RIÊNG
 //! theo ADR-0005), giữ mỗi cửa sổ trong đúng origin của nó (`dieu_huong`), đưa liên kết ngoài ra trình duyệt, và tự
@@ -11,9 +12,10 @@ mod dieu_huong;
 #[cfg(windows)]
 mod cap_nhat;
 
+#[cfg(desktop)]
+use dieu_huong::nhan_va_tieu_de;
 use dieu_huong::{
-    CuaSo, QuyetDinh, URL_KHOI_DONG, nhan_va_tieu_de, quyet_dinh_cua_so_moi_cho,
-    quyet_dinh_dieu_huong_cho,
+    CuaSo, QuyetDinh, URL_KHOI_DONG, quyet_dinh_cua_so_moi_cho, quyet_dinh_dieu_huong_cho,
 };
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
@@ -30,11 +32,18 @@ fn mo_ben_ngoai<R: Runtime>(app: &AppHandle<R>, url: &Url) {
 }
 
 fn dua_len_truoc<R: Runtime>(cua_so: &tauri::WebviewWindow<R>) {
-    let _ = cua_so.unminimize();
-    let _ = cua_so.show();
-    let _ = cua_so.set_focus();
+    // Di động chỉ có một WebView luôn ở trước - không có thu nhỏ/tiêu điểm cửa sổ.
+    #[cfg(desktop)]
+    {
+        let _ = cua_so.unminimize();
+        let _ = cua_so.show();
+        let _ = cua_so.set_focus();
+    }
+    #[cfg(mobile)]
+    let _ = cua_so;
 }
 
+#[cfg(desktop)]
 fn dua_cua_so_len_truoc<R: Runtime>(app: &AppHandle<R>) {
     if let Some(cua_so) = app.get_webview_window(NHAN_CUA_SO) {
         dua_len_truoc(&cua_so);
@@ -51,6 +60,7 @@ fn ve_cua_so_chinh<R: Runtime>(app: &AppHandle<R>, url: Url) {
     }
 }
 
+#[cfg(desktop)]
 /// Mở cửa sổ riêng của một ứng dụng (ADR-0005), hoặc đưa cửa sổ đang mở lên trước. Liên kết sâu (đường dẫn khác `/`)
 /// thì nạp vào cửa sổ đang mở; bấm lại ô ở trang gốc thì KHÔNG nạp lại (người dùng có thể đang soạn dở).
 fn mo_cua_so_ung_dung<R: Runtime>(app: &AppHandle<R>, host: &'static str, url: Url) {
@@ -76,10 +86,16 @@ fn thuc_hien<R: Runtime>(app: &AppHandle<R>, quyet_dinh: QuyetDinh, url: &Url) {
         QuyetDinh::ChoPhep => {}
         QuyetDinh::MoBenNgoai => mo_ben_ngoai(app, url),
         QuyetDinh::Chan => log::warn!("chặn điều hướng scheme {}", url.scheme()),
+        #[cfg(desktop)]
         QuyetDinh::MoCuaSoUngDung(host) => {
             let (a, u) = (app.clone(), url.clone());
             let _ = app.run_on_main_thread(move || mo_cua_so_ung_dung(&a, host, u));
         }
+        // Di động chỉ có MỘT WebView (ADR-0006): ứng dụng khác của hệ thống mở bằng trình duyệt hệ thống - có thanh địa
+        // chỉ, đăng nhập SSO của id. vẫn chạy ở đó. Không nạp vào WebView chính: chính sách điều hướng của cửa sổ chính
+        // sẽ lại trả `MoCuaSoUngDung` cho mọi lượt điều hướng trong origin đó (vòng lặp).
+        #[cfg(mobile)]
+        QuyetDinh::MoCuaSoUngDung(_) => mo_ben_ngoai(app, url),
         QuyetDinh::VeCuaSoChinh => {
             let (a, u) = (app.clone(), url.clone());
             let _ = app.run_on_main_thread(move || ve_cua_so_chinh(&a, u));
@@ -97,14 +113,21 @@ fn tao_cua_so<R: Runtime>(
     let app_dh = app.clone();
     let app_cs = app.clone();
 
-    WebviewWindowBuilder::new(app, nhan, WebviewUrl::External(url_dau))
+    let builder = WebviewWindowBuilder::new(app, nhan, WebviewUrl::External(url_dau));
+    // Kích thước/tiêu đề/kéo-thả chỉ có nghĩa trên desktop; trên Android WebView chiếm trọn màn hình.
+    #[cfg(desktop)]
+    let builder = builder
         .title(tieu_de)
         .inner_size(1366.0, 860.0)
         .min_inner_size(960.0, 600.0)
         .center()
         .resizable(true)
         // Kéo-thả tệp vào trang (đính kèm văn bản) phải đi tới trang web, không bị vỏ nuốt.
-        .disable_drag_drop_handler()
+        .disable_drag_drop_handler();
+    #[cfg(mobile)]
+    let _ = tieu_de;
+
+    builder
         .on_navigation(move |url| {
             let quyet_dinh = quyet_dinh_dieu_huong_cho(cua_so, url);
             let cho = quyet_dinh == QuyetDinh::ChoPhep;

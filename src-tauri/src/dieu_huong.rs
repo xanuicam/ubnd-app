@@ -59,6 +59,8 @@ pub enum CuaSo {
     /// Cửa sổ chính (`dieuhanh.`).
     Chinh,
     /// Cửa sổ riêng của một ứng dụng - mang host của ứng dụng đó (phần tử của `UNG_DUNG_CUA_SO_RIENG`).
+    // Trên di động chỉ có một WebView (ADR-0006): biến thể này chỉ dựng trên desktop.
+    #[cfg_attr(mobile, allow(dead_code))]
     UngDung(&'static str),
 }
 
@@ -126,6 +128,7 @@ fn ung_dung_cua(url: &Url) -> Option<&'static str> {
 }
 
 /// Nhãn + tiêu đề cửa sổ của một ứng dụng.
+#[cfg_attr(mobile, allow(dead_code))]
 pub fn nhan_va_tieu_de(host: &str) -> Option<(&'static str, &'static str)> {
     UNG_DUNG_CUA_SO_RIENG
         .iter()

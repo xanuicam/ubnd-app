@@ -1,5 +1,6 @@
-# Kiểm vỏ Tauri ở mỗi PR/lượt đẩy main: định dạng, clippy, test chính sách điều hướng, biên dịch cả hai đích Windows.
-# Chỉ runner Windows (ADR-0002/0003: không macOS/Linux). Quyền chỉ đọc; không nội suy dữ liệu sự kiện vào lệnh.
+# Kiểm vỏ Tauri ở mỗi PR/lượt đẩy main: định dạng, clippy, test chính sách điều hướng, biên dịch cả hai đích Windows,
+# và (ADR-0006) đích Android: clippy + APK debug. Runner Ubuntu CHỈ để dựng Android - không phát hành bản Linux
+# (ADR-0002). Quyền chỉ đọc; không nội suy dữ liệu sự kiện vào lệnh.
 name: ci
 
 on:
@@ -47,3 +48,29 @@ jobs:
       - name: Biên dịch ARM64 (chéo)
         working-directory: src-tauri
         run: cargo check --locked --target aarch64-pc-windows-msvc
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+      - name: Môi trường Android (JDK 17 + NDK có sẵn trên runner)
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+      - name: Clippy (Android aarch64)
+        working-directory: src-tauri
+        run: cargo clippy --locked --target aarch64-linux-android -- -D warnings
+      - name: Cài Tauri CLI (khoá theo package-lock)
+        run: npm ci --ignore-scripts
+      - name: APK debug (aarch64)
+        run: npx tauri android build --debug --apk --target aarch64

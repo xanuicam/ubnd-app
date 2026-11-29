@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vỏ chỉ nạp HTTPS của hệ thống (ADR-0005): cấm cleartext ở MỌI bản (kể cả debug), chỉ tin CA hệ thống - CA người
+     dùng tự cài (công cụ chặn bắt, MDM lạ) không giải mã được lưu lượng của app. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
