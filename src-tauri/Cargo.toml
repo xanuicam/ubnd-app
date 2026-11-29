@@ -3,7 +3,7 @@ name = "ubnd-app"
 version = "0.1.0"
 description = "Vo ung dung cai dat cua He thong dieu hanh UBND xa Nui Cam"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 publish = false
 
 [lib]
