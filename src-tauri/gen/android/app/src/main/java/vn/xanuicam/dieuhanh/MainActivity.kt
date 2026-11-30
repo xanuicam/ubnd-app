@@ -4,6 +4,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.enableEdgeToEdge
+import vn.xanuicam.dieuhanh.baomat.KhoaActivity
 
 class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -16,5 +17,11 @@ class MainActivity : TauriActivity() {
     }
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+  }
+
+  override fun onResume() {
+    super.onResume()
+    // Khởi động và quay lại sau > 60 giây ở nền: phủ màn khoá sinh trắc lên WebView (ADR-0007).
+    KhoaActivity.canMo(this)
   }
 }

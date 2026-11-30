@@ -1,8 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Mở khoá sinh trắc (ADR-0007). Quyền thường, không hỏi người dùng. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
+    <!-- Android 11+ ẩn gói khác: khai để tìm được trình duyệt hỗ trợ Custom Tab cho trang đăng nhập (RFC 8252). -->
+    <queries>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+    </queries>
 
     <application
+        android:name=".UngDung"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/Theme.ubnd_app"
@@ -20,6 +30,41 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Lối tắt "Bảo mật ứng dụng" khi nhấn giữ biểu tượng (ADR-0007). -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity>
+
+        <!-- Màn khoá: cùng task với Activity gọi nó; không hiện trong "Gần đây" như một mục riêng. -->
+        <activity
+            android:name=".baomat.KhoaActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" />
+
+        <!-- Bảo mật ứng dụng: task RIÊNG để lối tắt (launcher mở bằng CLEAR_TASK) không xoá WebView đang làm dở.
+             exported vì launcher mở qua lối tắt; không nhận dữ liệu nào ngoài extra nội bộ từ CallbackActivity. -->
+        <activity
+            android:name=".baomat.BaoMatActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="vn.xanuicam.dieuhanh.baomat"
+            android:excludeFromRecents="true"
+            android:label="Bảo mật ứng dụng" />
+
+        <!-- Đích chuyển hướng OIDC vn.xanuicam.dieuhanh:/callback (ADR 009: khớp tuyệt đối redirect_uri đăng ký tĩnh). -->
+        <activity
+            android:name=".baomat.CallbackActivity"
+            android:exported="true"
+            android:noHistory="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="vn.xanuicam.dieuhanh" />
             </intent-filter>
         </activity>
 
