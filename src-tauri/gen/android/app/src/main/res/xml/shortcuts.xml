@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lối tắt tĩnh (ADR-0007): nhấn giữ biểu tượng app -> "Bảo mật ứng dụng". -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="bao_mat"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/loi_tat_bao_mat"
+        android:shortcutLongLabel="@string/loi_tat_bao_mat">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="vn.xanuicam.dieuhanh"
+            android:targetClass="vn.xanuicam.dieuhanh.baomat.BaoMatActivity" />
+    </shortcut>
+</shortcuts>

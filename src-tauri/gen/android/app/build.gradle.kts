@@ -75,7 +75,12 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.10.1")
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.lifecycle:lifecycle-process:2.10.0")
+    // ADR-0007: BiometricPrompt + Custom Tab cho đăng nhập ứng dụng (thư viện AndroidX chính thức của Google).
+    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.browser:browser:1.8.0")
     testImplementation("junit:junit:4.13.2")
+    // org.json của Android là bản rỗng trong unit test JVM - bài test logic OIDC cần bản thật (chỉ ở test, không vào APK).
+    testImplementation("org.json:json:20240303")
     androidTestImplementation("androidx.test.ext:junit:1.1.4")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.0")
 }

@@ -1,7 +1,7 @@
 # ADR-0006 - Vỏ Android (pha A2b)
 
 - Ngày: 30/11/2026
-- Trạng thái: Chấp nhận (A2b-1); A2b-2 đề xuất
+- Trạng thái: Chấp nhận (A2b-1); A2b-2 chấp nhận ở ADR-0007
 - Liên quan: ADR-0002 (Android 7.0+, minSdk 24), ADR-0004 (điều hướng), ADR-0005 (cửa sổ riêng theo ứng dụng),
   ADR 009 của repo chính (OIDC + PKCE cho mã native)
 
@@ -38,7 +38,7 @@ A2b tách làm hai bước để mỗi PR kiểm được:
    `distributionSha256Sum`. Cập nhật Gradle = cập nhật cả URL lẫn băm trong cùng PR.
 8. **Định danh** `vn.xanuicam.dieuhanh` (như Windows, ADR-0004 mục 5) - bất biến sau khi lên cửa hàng.
 
-## A2b-2 (đề xuất, chưa làm)
+## A2b-2 (đã quyết ở ADR-0007 - phần dưới là đề xuất gốc)
 
 - Plugin Kotlin trong `gen/android`: Custom Tab mở `https://id.xanuicam.vn/authorize?...` (PKCE S256, `state` ≥ 16 ký
   tự, `nonce`), bắt `vn.xanuicam.dieuhanh:/callback` bằng intent-filter riêng, kiểm `iss` + `state`, đổi mã ở
