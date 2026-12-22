@@ -41,3 +41,7 @@ npx tauri dev                # mở cửa sổ trỏ dieuhanh.xanuicam.vn (cần
 ```
 
 Phát hành: [docs/PHAT_HANH.md](docs/PHAT_HANH.md).
+
+## Giấy phép
+
+Phần mềm độc quyền. Copyright (c) 2026 Nguyễn Trang Tình Sử (TsuMIND). Bảo lưu mọi quyền - xem [LICENSE](LICENSE).

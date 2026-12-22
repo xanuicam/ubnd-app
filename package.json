@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Vo ung dung cai dat (Tauri 2) cua He thong dieu hanh UBND xa Nui Cam",
+  "author": "Nguyễn Trang Tình Sử (TsuMIND)",
   "license": "UNLICENSED",
   "scripts": {
     "tauri": "tauri"
