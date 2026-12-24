@@ -14,6 +14,7 @@ web (`*.xanuicam.vn`) cũng có thể báo qua kênh này; vui lòng không th�
   protection.
 - Mọi GitHub Action ghim theo **SHA commit đầy đủ**, không theo tag; quyền workflow mặc định chỉ đọc, job nào cần ghi phải
   tự khai `permissions:`.
-- Bản phát hành được ký (Authenticode / khoá Android / khoá cập nhật Tauri); khoá ký chỉ ở GitHub Secrets.
+- Bản phát hành được ký (Authenticode / khoá Android / khoá cập nhật Tauri); khoá ký chỉ ở GitHub Secrets;
+  khoá cập nhật nằm trong Environment cần chủ dự án duyệt mỗi lần ký.
 - Ứng dụng chỉ nạp nội dung từ danh sách origin cho phép (`https://*.xanuicam.vn`), không mở API hệ thống cho trang web.
 - Phụ thuộc được Dependabot theo dõi hằng tuần.

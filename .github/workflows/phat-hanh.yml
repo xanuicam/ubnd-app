@@ -2,8 +2,10 @@
 # - Đẩy thẻ vX.Y.Z: build hai đích, tạo bản phát hành NHÁP có hai bộ cài, chữ ký .sig, latest.json, SHA256SUMS.txt.
 #   Bản nháp không hiện ở `releases/latest` nên updater chưa thấy gì cho tới khi chủ dự án bấm Publish - đó là điểm
 #   duyệt cuối cùng trước khi bản mới tới mọi máy đã cài.
-# - Chạy tay (workflow_dispatch): chỉ build và để lại artifact, không tạo bản phát hành.
-# Khoá ký cập nhật chỉ ở GitHub Secrets (AGENTS.md luật 1, 6). Không nội suy dữ liệu sự kiện vào `run:`.
+# - Chạy tay (workflow_dispatch): chỉ build và để lại artifact CHƯA KÝ, không đụng khoá, không tạo bản phát hành.
+# Ba job tách quyền (docs/ADR/0008): `build` chạy mã của mọi phụ thuộc nên không thấy khoá; `ky` giữ khoá, chờ chủ dự
+# án duyệt ở Environment `release`, không biên dịch gì; `phat-hanh` ghi được bản phát hành nhưng không thấy khoá.
+# Khoá ký cập nhật chỉ ở Environment `release` (AGENTS.md luật 1, 6). Không nội suy dữ liệu sự kiện vào `run:`.
 name: phat-hanh
 
 on:
@@ -63,15 +65,12 @@ jobs:
 
       - name: Build bộ cài NSIS (${{ matrix.arch }})
         env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           TARGET: ${{ matrix.target }}
-        run: npx tauri build --ci --target "$TARGET" --bundles nsis
+        run: npx tauri build --ci --no-sign --target "$TARGET" --bundles nsis
 
       # Bundler đặt tên theo productName có dấu ("UBND Núi Cấm_0.1.0_x64-setup.exe"); bản phát hành dùng tên ASCII cố
-      # định mà latest.json và trang tải trỏ tới. Chữ ký .sig ký NỘI DUNG tệp nên đổi tên không làm hỏng nó.
-      # Thiếu .sig = khoá ký chưa nạp vào Secrets: dừng ở đây, vì mọi máy đã cài sẽ từ chối bản này.
-      - name: Đặt tên phát hành + kiểm đã ký
+      # định mà latest.json và trang tải trỏ tới. Đổi tên TRƯỚC khi ký để tên ghi trong chữ ký là tên người dùng tải.
+      - name: Đặt tên phát hành
         env:
           TARGET: ${{ matrix.target }}
           ARCH: ${{ matrix.arch }}
@@ -82,21 +81,62 @@ jobs:
           ls -la "$nsis"
           exe=$(find "$nsis" -maxdepth 1 -name '*-setup.exe' | head -1)
           test -n "$exe" || { echo "::error::không thấy bộ cài NSIS"; exit 1; }
-          test -s "$exe.sig" || { echo "::error::không có chữ ký .sig - TAURI_SIGNING_PRIVATE_KEY chưa nạp?"; exit 1; }
+          test ! -e "$exe.sig" || { echo "::error::job build không được thấy khoá ký"; exit 1; }
           mkdir -p dist
           cp "$exe" "dist/ubnd-app_${ver}_windows-${ARCH}-setup.exe"
-          cp "$exe.sig" "dist/ubnd-app_${ver}_windows-${ARCH}-setup.exe.sig"
-          (cd dist && sha256sum *)
+          (cd dist && sha256sum *) | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: bo-cai-${{ matrix.arch }}
+          name: chua-ky-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  ky:
+    name: ký cập nhật
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      # Chỉ có @tauri-apps/cli trong package-lock.json; không chạy script cài đặt, không dùng cache của job khác.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: chua-ky-*
+          path: dist
+          merge-multiple: true
+      - name: Ký, gắn phiên bản vào chữ ký
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          THE: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          test -n "$TAURI_SIGNING_PRIVATE_KEY" || { echo "::error::Environment release chưa có TAURI_SIGNING_PRIVATE_KEY"; exit 1; }
+          for f in dist/*-setup.exe; do
+            npx --no-install tauri signer sign --app-version "${THE#v}" "$f" > /dev/null
+          done
+      - name: Kiểm chữ ký bằng khoá công khai trong app
+        env:
+          THE: ${{ github.ref_name }}
+        run: node scripts/kiem-chu-ky.mjs "${THE#v}" dist/*-setup.exe
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: da-ky
           path: dist/*
           if-no-files-found: error
 
   phat-hanh:
-    needs: build
-    if: github.ref_type == 'tag'
+    needs: ky
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -107,9 +147,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: bo-cai-*
+          name: da-ky
           path: dist
-          merge-multiple: true
 
       - name: Ghi chú phát hành từ CHANGELOG.md
         env:
