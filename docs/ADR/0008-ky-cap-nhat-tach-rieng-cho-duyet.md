@@ -19,6 +19,8 @@ workflow lạ được thêm vào repo, đều đọc được khoá.
    nên thiếu điều này thì kẻ sửa được nó có thể ghép số phiên bản mới với bộ cài cũ có lỗ hổng. Bật được ngay vì chưa có
    bản nào tới người dùng.
 4. `scripts/kiem-chu-ky.mjs` kiểm chữ ký bằng khoá công khai trong app trước khi tạo bản nháp.
+5. Đổi khoá ký ngày 25/12/2026: bản gốc của khoá cũ bị mất. Không cần bước chuyển tiếp trong `docs/PHAT_HANH.md` vì
+   chưa có bản nào công bố (`v0.1.0` chỉ là bản nháp, 0 lượt tải). Bản nháp đó ký bằng khoá cũ, `MUST NOT` công bố.
 
 ## Hệ quả
 
